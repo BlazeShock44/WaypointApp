@@ -3,7 +3,7 @@ import UIKit
 
 extension AppModel {
     func startSimulation(at coordinate: SelectedCoordinate) async {
-        guard cellularLaunchOperationID == nil else { return }
+        guard cellularLaunchOperationID == nil, journey == nil else { return }
         guard coordinate.isValid else {
             presentError(title: "Invalid Location", message: "Choose a valid point on the map.")
             return
@@ -107,6 +107,7 @@ extension AppModel {
             )
         }
 
+        journey = nil
         simulatedCoordinate = nil
         BackgroundKeepAlive.shared.stop()
         UIApplication.shared.isIdleTimerDisabled = false
@@ -121,8 +122,12 @@ extension AppModel {
         guard !cellularHandoffState.pausesLocationWrites else { return }
         resendTask?.cancel()
         resendTask = Task { [weak self] in
+            let clock = ContinuousClock()
+            var lastWrite = clock.now
+            var lastHeartbeat = lastWrite
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(4))
+                let moving = self?.journey?.arrived == false
+                try? await Task.sleep(for: moving ? .milliseconds(500) : .seconds(4))
                 guard !Task.isCancelled,
                       let self,
                       !self.cellularHandoffState.pausesLocationWrites,
@@ -145,10 +150,24 @@ extension AppModel {
                     return
                 }
 
+                // Use the existing serialized writer for both stationary and moving sessions.
+                let now = clock.now
+                let elapsed = lastWrite.duration(to: now).components
+                lastWrite = now
+                var next = self.journey
+                next?.advance(seconds: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+                let target = next?.coordinate ?? coordinate
                 do {
-                    try await self.bridge.setLocation(coordinate)
+                    try await self.bridge.setLocation(target)
                     guard !Task.isCancelled, self.simulationSessionID == sessionID else { return }
-                    SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
+                    if moving {
+                        self.simulatedCoordinate = target
+                        self.journey = next
+                    }
+                    if !moving || lastHeartbeat.duration(to: now) >= .seconds(4) {
+                        SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
+                        lastHeartbeat = now
+                    }
                 } catch {
                     guard !Task.isCancelled, self.simulationSessionID == sessionID else { return }
                     self.simulationConnectionFailed(error, notificationSessionID: sessionID)
@@ -171,6 +190,7 @@ extension AppModel {
         resendTask = nil
         cancelCellularHandoffWork(resetState: !duringCellularHandoff)
         simulationSessionID = nil
+        journey = nil
         simulatedCoordinate = nil
         BackgroundKeepAlive.shared.stop()
         UIApplication.shared.isIdleTimerDisabled = false

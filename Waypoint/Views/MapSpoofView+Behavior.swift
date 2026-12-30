@@ -157,19 +157,7 @@ extension MapSpoofView {
                 try Task.checkCancellation()
                 guard searchOperationID == operationID else { return }
 
-                let coordinate = item.placemark.coordinate
-                select(coordinate)
-
-                withAnimation(.easeInOut(duration: 0.35)) {
-                    cameraPosition = .region(
-                        MKCoordinateRegion(
-                            center: coordinate,
-                            latitudinalMeters: 2_000,
-                            longitudinalMeters: 2_000
-                        )
-                    )
-                }
-
+                focusPin(item.placemark.coordinate)
                 isSearchPresented = false
                 searchText = item.name ?? fallbackName
                 placeSearch.clearSuggestions()
@@ -177,6 +165,15 @@ extension MapSpoofView {
                 guard !Task.isCancelled else { return }
                 model.showError(title: "Search Failed", error: error)
             }
+        }
+    }
+
+    func focusPin(_ coordinate: CLLocationCoordinate2D) {
+        select(coordinate)
+        withAnimation(.easeInOut(duration: 0.35)) {
+            cameraPosition = .region(MKCoordinateRegion(
+                center: coordinate, latitudinalMeters: 2_000, longitudinalMeters: 2_000
+            ))
         }
     }
 

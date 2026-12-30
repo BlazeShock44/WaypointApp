@@ -4,8 +4,20 @@ struct RootView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        NavigationStack {
-            MapSpoofView()
+        TabView {
+            NavigationStack {
+                MapSpoofView()
+            }
+            .tabItem { Label("Map", systemImage: "map") }
+
+            NavigationStack {
+                JourneyView()
+            }
+            .tabItem { Label("Journey", systemImage: "car.fill") }
+        }
+        .sheet(isPresented: $model.isCellularStartPresented) {
+            CellularStartView()
+                .environmentObject(model)
         }
         .sheet(isPresented: $model.isSetupPresented) {
             NavigationStack {

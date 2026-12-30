@@ -16,9 +16,9 @@
   </p>
 
   <p>
-    <a href="https://github.com/raph559/WaypointApp/actions/workflows/build-ipa.yml">
+    <a href="https://github.com/BlazeShock44/WaypointApp/actions/workflows/build-ipa.yml">
       <img
-        src="https://github.com/raph559/WaypointApp/actions/workflows/build-ipa.yml/badge.svg?branch=main"
+        src="https://github.com/BlazeShock44/WaypointApp/actions/workflows/build-ipa.yml/badge.svg?branch=main"
         alt="Build unsigned IPA"
       >
     </a>
@@ -30,12 +30,6 @@
       src="https://img.shields.io/badge/UI-SwiftUI-F05138?logo=swift&logoColor=white"
       alt="SwiftUI"
     >
-    <a href="https://github.com/raph559/WaypointApp/releases/latest">
-      <img
-        src="https://img.shields.io/github/v/release/raph559/WaypointApp?label=version&color=00B7C7"
-        alt="Latest Waypoint release"
-      >
-    </a>
     <a href="LICENSE">
       <img
         src="https://img.shields.io/badge/license-AGPL--3.0-blue"
@@ -45,10 +39,10 @@
   </p>
 
   <p>
-    <a href="https://github.com/raph559/WaypointApp/releases/latest">
+    <a href="https://github.com/BlazeShock44/WaypointApp/actions/workflows/build-ipa.yml">
       <img
         src="https://img.shields.io/badge/Download-Waypoint%20IPA-2088FF?style=for-the-badge&logo=apple&logoColor=white"
-        alt="Open the latest Waypoint release"
+        alt="Open Waypoint IPA builds"
       >
     </a>
   </p>
@@ -92,6 +86,22 @@ preparation automatically.
 > or reject simulated locations, so compatibility depends on the destination
 > app. Waypoint does not attempt to conceal simulation.
 
+## Journeys and saved locations
+
+On **Map**, tap **+** above the selected coordinates to name and save the pin.
+Tap the book to recall a pin or swipe a row to delete it. Recalling a location
+only changes the selection. Saved names and coordinates stay in app preferences.
+
+On **Journey**, enter two place names or addresses, or choose **Current Location**
+for the start. Check the matched places on the preview. The public Valhalla
+service returns up to three routes. **Avoid tolls** requests a low-toll route
+and hides alternatives marked with tolls. Missing map data can affect results.
+
+Select a route and enter a fallback speed in mph or km/h. The preview shows the
+router's time estimate. The simulation uses numeric speed limits for each road
+segment and your fallback elsewhere. It holds the destination on arrival.
+**Stop** clears the simulation and asks iOS to return to real GPS.
+
 ## Requirements
 
 You'll need:
@@ -105,7 +115,7 @@ You'll need:
   one-time VPN permission accepted
 - A valid remote pairing record for the iPhone, usually a
   <code>.mobiledevicepairing</code> or compatible <code>.plist</code> file
-- Internet access for the one-time developer-image download and MapKit search
+- Internet access for the one-time developer-image download, MapKit search and journey planning
 
 For the cellular-only start, mobile data must be working before
 you begin and Wi-Fi must remain off during the handoff.
@@ -118,8 +128,9 @@ normally only need to be mounted again after restarting the iPhone.
 Waypoint releases contain an unsigned IPA. iOS requires it to be signed before
 installation. SideStore is supported, but it is not a runtime dependency.
 
-1. Open the [latest Waypoint release](https://github.com/raph559/WaypointApp/releases/latest)
-   and download its <code>.ipa</code> asset.
+1. While signed in to GitHub, open [Build unsigned IPA](https://github.com/BlazeShock44/WaypointApp/actions/workflows/build-ipa.yml).
+   Select a successful run for the updated branch, download **Waypoint-unsigned-ipa**
+   under **Artifacts**, and unzip it to get **Waypoint-unsigned.ipa**.
 2. Sign and install it with SideStore, AltStore Classic/AltServer, or another
    compatible iOS signing method.
 3. Keep the app signed and its provisioning profile valid according to the
@@ -135,8 +146,6 @@ asset.
 > [idevice_pair](https://github.com/jkcoxson/idevice_pair), then import it using
 > **Choose Pairing File**. LocalDevVPN is still required by the current
 > connection architecture.
-
-The same release page contains the release notes and SHA-256 checksum.
 
 ## First-time setup
 
@@ -279,6 +288,10 @@ Waypoint has no account system, analytics, or Waypoint-operated server. The app
 does use these external services during normal operation:
 
 - Apple's MapKit services provide map content and place search.
+- **Find routes** sends both endpoints to valhalla1.openstreetmap.de, including
+  your GPS position if selected. Routing and road limits come from
+  [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+  The public demo service is rate limited and may be unavailable.
 - Developer-image files are downloaded from the
   [DeveloperDiskImage](https://github.com/doronz88/DeveloperDiskImage)
   repository and cached on-device.
@@ -313,8 +326,8 @@ flowchart LR
 4. It checks or mounts the personalized Developer Disk Image.
 5. It opens Apple's DVT LocationSimulation channel and sends the selected
    coordinates.
-6. While active, it keeps the DVT client alive and resends the point every four
-   seconds.
+6. It resends stationary points every four seconds. During a journey, the same
+   writer advances along the route approximately twice per second.
 
 Waypoint does not require JIT, a jailbreak, private entitlements, a bundled
 Network Extension, patches to <code>locationd</code>, or an external spoofing
@@ -391,8 +404,10 @@ The included **Build unsigned IPA** workflow:
   <code>Waypoint-unsigned.ipa</code>
 
 Run it from **Actions → Build unsigned IPA → Run workflow**. It also runs
-automatically for pushes to <code>main</code> and pull requests targeting
-<code>main</code>.
+automatically for pushes to `main` or `feature/journeys-and-saved-places`
+and pull requests targeting `main`. Enable Actions first if prompted on a fork.
+The build runs `bash scripts/test-journey.sh` before archiving. Pass `--live`
+locally to also request sample routes in Paris.
 
 </details>
 

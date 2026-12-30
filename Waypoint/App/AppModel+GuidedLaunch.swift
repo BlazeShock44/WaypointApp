@@ -2,6 +2,16 @@ import Foundation
 import UIKit
 
 extension AppModel {
+    func startJourney(_ trip: Journey) {
+        guard !isCellularLaunchRunning, simulatedCoordinate == nil else { return }
+        beginAdaptiveLaunch(at: trip.coordinate)
+        if isCellularLaunchRunning {
+            pendingJourney = trip
+        } else {
+            presentError(title: "Unable to start", message: "Check your connection and finish device setup first.")
+        }
+    }
+
     func beginAdaptiveLaunch(at coordinate: SelectedCoordinate) {
         let route: GuidedLaunchRoute
         switch CellularPathMonitor.shared.activeConnection {
@@ -64,6 +74,7 @@ extension AppModel {
 
     func cancelCellularLaunch() {
         guard canCancelCellularLaunch else { return }
+        pendingJourney = nil
         let operationID = cellularLaunchOperationID
         let needsBridgeCleanup: Bool
         if case .preparingDevice = cellularLaunchState {
@@ -128,6 +139,7 @@ extension AppModel {
     }
 
     func closeCellularLaunch() {
+        pendingJourney = nil
         cellularLaunchTask?.cancel()
         cellularLaunchTask = nil
         cellularLaunchOperationID = nil
@@ -140,7 +152,12 @@ extension AppModel {
 
     func finishCellularLaunch() {
         guard case .succeeded = cellularLaunchState else { return }
+        let trip = pendingJourney
         closeCellularLaunch()
+        if let trip, let sessionID = simulationSessionID {
+            journey = trip
+            beginResendLoop(for: sessionID)
+        }
     }
 
 

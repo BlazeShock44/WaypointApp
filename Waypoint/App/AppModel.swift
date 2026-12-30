@@ -9,6 +9,8 @@ final class AppModel: ObservableObject {
     @Published var developerImageState: SetupCheckState = .required
     @Published var isPreparing = false
     @Published var preparationMessage = ""
+    @Published var journey: Journey?
+    var pendingJourney: Journey?
     @Published var simulatedCoordinate: SelectedCoordinate?
     @Published var isChangingSimulation = false
     @Published var simulationEvent: SimulationEvent?

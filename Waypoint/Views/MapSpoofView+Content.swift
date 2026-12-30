@@ -22,7 +22,19 @@ extension MapSpoofView {
             .padding(.horizontal)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            controls
+            VStack(spacing: 8) {
+                SavedPlaceControls(selection: selection) { place in
+                    searchTask?.cancel()
+                    searchOperationID = nil
+                    isSearching = false
+                    placeSearch.cancelAll()
+                    isSearchPresented = false
+                    searchText = place.name
+                    focusPin(place.coordinate.coreLocationCoordinate)
+                }
+                .disabled(model.isCellularHandoffInProgress || model.isCellularLaunchRunning)
+                controls
+            }
         }
         .navigationTitle("Waypoint")
         .navigationBarTitleDisplayMode(.inline)
@@ -36,10 +48,6 @@ extension MapSpoofView {
                 }
                 .accessibilityLabel("Settings")
             }
-        }
-        .sheet(isPresented: $model.isCellularStartPresented) {
-            CellularStartView()
-                .environmentObject(model)
         }
     }
 

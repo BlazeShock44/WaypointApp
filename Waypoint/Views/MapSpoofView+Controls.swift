@@ -34,6 +34,7 @@ extension MapSpoofView {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(
+                    model.journey != nil ||
                     model.isChangingSimulation ||
                     model.isPreparing ||
                     (model.simulatedCoordinate == nil && !hasUsableConnection) ||
@@ -156,6 +157,7 @@ extension MapSpoofView {
     }
 
     private var primaryButtonTitle: String {
+        if model.journey != nil { return "Journey active" }
         if model.simulatedCoordinate != nil { return "Move spoof here" }
         switch pathMonitor.activeConnection {
         case .wifi:
